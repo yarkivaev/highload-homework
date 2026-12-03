@@ -1,0 +1,43 @@
+digraph Containers {
+  graph [bgcolor="white", pad=0.18, nodesep=0.34, ranksep=0.38, fontname="Arial", fontsize=14]
+  node [shape=box, style="rounded,filled", color="#8ba6be", fillcolor="#eaf2f8",
+        fontname="Arial", fontsize=14, margin="0.16,0.09"]
+  edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.65]
+
+  users [label="Дежурная смена\nи инженер АСУ ТП", fillcolor="#f0f3f6"]
+  equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
+  incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
+
+  subgraph cluster_scada {
+    label="SCADA"
+    labeljust=l
+    style=rounded
+    color="#8ba6be"
+    margin=17
+
+    ui [label="Интерфейс\nдиспетчеризации"]
+    collector [label="Сборщик\nпоказаний"]
+    buffer [label="Буфер\nтелеметрии"]
+    app [label="Приложение площадки\nПросмотр и подтверждение\nознакомления, приём измерений\nи доставка событий",
+         fillcolor="#163a56", color="#163a56", fontcolor="white"]
+    processing [label="Обработка\nтелеметрии"]
+    writer [label="Запись состояний\nи тревог"]
+    store [label="Общее хранилище", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+
+    {rank=same; ui; collector}
+    {rank=same; app; processing}
+    ui -> app [dir=both, label=" Запрос и результат"]
+    collector -> buffer [label=" Показания"]
+    buffer -> app [label=" Исходные\n показания"]
+    buffer -> processing [label=" Показания"]
+    processing -> writer [label=" Состояния и тревоги"]
+    app -> store [dir=both, label=" Измерения, подтверждения\n и события"]
+    writer -> store [label=" Состояния и тревоги"]
+  }
+
+  {rank=same; users; equipment}
+  users -> ui [dir=both, label=" Просмотр и подтверждение\n ознакомления"]
+  collector -> equipment [dir=both, constraint=false, label=" Запрос и показания"]
+  equipment -> collector [style=invis]
+  app -> incidents [dir=both, style=dashed, label=" Событие и результат\n регистрации"]
+}

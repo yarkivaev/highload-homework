@@ -1,0 +1,22 @@
+digraph SystemContext {
+  graph [bgcolor="white", pad=0.22, nodesep=0.25, ranksep=0.65, fontname="Arial"]
+  node [shape=box, style="rounded,filled", color="#8ba6be", fillcolor="#eaf2f8",
+        fontname="Arial", fontsize=14, margin="0.16,0.10"]
+  edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.7]
+
+  dispatcher [label="Диспетчер"]
+  engineer [label="Инженер АСУ ТП"]
+  supervisor [label="Начальник смены"]
+  scada [label="SCADA\nДиспетчеризация промышленной площадки",
+         fillcolor="#163a56", fontcolor="white", color="#163a56"]
+  equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
+  incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
+
+  {rank=same; dispatcher; engineer; supervisor}
+  {rank=same; equipment; incidents}
+  dispatcher -> scada [label=" Просмотр и подтверждение\n ознакомления"]
+  engineer -> scada [label=" История\n измерений"]
+  supervisor -> scada [label=" Тревоги и история\n подтверждений"]
+  scada -> equipment [dir=both, label=" Запрос и показания"]
+  scada -> incidents [dir=both, style=dashed, label=" Событие и результат\n регистрации"]
+}

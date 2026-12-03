@@ -1,0 +1,40 @@
+digraph Components {
+  graph [bgcolor="white", pad=0.19, nodesep=0.23, ranksep=0.45, fontname="Arial", fontsize=14]
+  node [shape=box, style="rounded,filled", color="#8ba6be", fillcolor="#eaf2f8",
+        fontname="Arial", fontsize=14, margin="0.14,0.09"]
+  edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.65]
+
+  ui [label="Интерфейс\nдиспетчеризации", fillcolor="#f0f3f6"]
+  buffer [label="Буфер\nтелеметрии", fillcolor="#f0f3f6"]
+  store [label="Общее хранилище", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+  incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
+
+  subgraph cluster_application {
+    label="Приложение площадки"
+    labeljust=l
+    style=rounded
+    color="#8ba6be"
+    margin=17
+
+    entry [label="Входной модуль\nПроверка прав"]
+    reads [label="Чтение данных"]
+    ack [label="Подтверждение\nознакомления"]
+    intake [label="Приём измерений"]
+    delivery [label="Доставка событий"]
+
+    {rank=same; intake; reads; ack; delivery}
+    entry -> reads [dir=both, label=" Запрос\n и данные"]
+    entry -> ack [dir=both, label=" Запрос\n и результат"]
+    intake -> reads -> ack -> delivery [style=invis, weight=5]
+  }
+
+  {rank=same; buffer; ui}
+  {rank=same; store; incidents}
+  ui -> entry [dir=both, label=" Запрос и результат"]
+  buffer -> intake [label=" Показания"]
+  intake -> store [label=" Сохраняет\n измерения"]
+  reads -> store [label=" Читает\n данные"]
+  ack -> store [label=" Сохраняет подтверждение\n и исходящее событие"]
+  delivery -> store [dir=both, label=" Читает событие,\n обновляет статус"]
+  delivery -> incidents [dir=both, style=dashed, label=" Событие\n и результат"]
+}

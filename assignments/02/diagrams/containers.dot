@@ -17,24 +17,24 @@ digraph Containers {
 
     ui [label="Интерфейс диспетчеризации\nВеб-приложение"]
     gateway [label="HTTP-балансировщик\nОбратный прокси"]
-    collector [label="Сборщик показаний\nscada-collector"]
-    buffer [label="Буфер телеметрии\nRabbitMQ"]
-    app [label="Приложение площадки\nsiteServer",
+    collector [label="Сборщик показаний\nОпрос оборудования"]
+    buffer [label="Буфер телеметрии\nОчереди показаний"]
+    app [label="Приложение площадки\nAPI и фоновые операции",
          fillcolor="#163a56", color="#163a56", fontcolor="white"]
-    processing [label="Обработка телеметрии\nStream Worker"]
-    writer [label="Запись состояний и тревог\nsupervisor-sink"]
-    store [label="Общее хранилище\nPostgreSQL", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+    processing [label="Обработка телеметрии\nОпределение состояний и тревог"]
+    writer [label="Запись телеметрии"]
+    store [label="Общее хранилище\nДанные площадки", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; app; processing}
     ui -> gateway [label=" HTTPS: запросы и обновления SSE"]
     gateway -> app [label=" HTTP: REST/JSON и SSE"]
     collector -> buffer [label=" AMQP: показания"]
-    buffer -> app [label=" AMQP: очередь\n исходных показаний"]
-    buffer -> processing [label=" AMQP: очередь\n обработки показаний"]
+    buffer -> writer [label=" AMQP: очередь истории\n исходные показания", color="#235a85", fontcolor="#235a85"]
+    buffer -> processing [label=" AMQP: очередь обработки\n исходные показания"]
     processing -> writer [label=" HTTP/JSON:\n состояния и тревоги"]
-    app -> store [dir=both, label=" SQL: чтение и запись\n данных площадки"]
-    writer -> store [label=" SQL: состояния и тревоги"]
+    app -> store [label=" SQL: чтение данных\n Запись подтверждений\n и событий"]
+    writer -> store [label=" SQL: запись показаний,\n состояний и тревог"]
   }
 
   {rank=same; users; equipment}

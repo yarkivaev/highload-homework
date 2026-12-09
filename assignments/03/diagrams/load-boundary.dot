@@ -14,11 +14,11 @@ digraph LoadBoundary {
     ui [label="Интерфейс диспетчеризации"]
     gateway [label="HTTP-балансировщик\nТочка учёта: 2 000 HTTP-запросов/с", fillcolor="#fff4d6", color="#aa7b20"]
     app [label="Приложение площадки", fillcolor="#163a56", color="#163a56", fontcolor="white"]
-    store [shape=cylinder, label="Общее хранилище\nPostgreSQL", fillcolor="#eaf5ef"]
+    store [shape=cylinder, label="Общее хранилище", fillcolor="#eaf5ef"]
     collector [label="Сборщик показаний"]
-    buffer [label="Буфер телеметрии\nRabbitMQ"]
+    buffer [label="Буфер телеметрии"]
     processing [label="Обработка телеметрии"]
-    writer [label="Запись состояний и тревог"]
+    writer [label="Запись телеметрии"]
 
     {rank=same; ui; collector}
     {rank=same; gateway; buffer}
@@ -31,10 +31,10 @@ digraph LoadBoundary {
     app -> gateway [label=" Обновления SSE", style=dashed, constraint=false]
     gateway -> ui [style=dashed, constraint=false]
     collector -> buffer [label=" Показания", style=dashed]
-    buffer -> app [label=" Приём измерений", style=dashed]
+    buffer -> writer [label=" Исходные показания", style=dashed]
     buffer -> processing [style=dashed]
     processing -> writer [label=" Состояния и тревоги", style=dashed]
-    writer -> store [style=dashed]
+    writer -> store [label=" Показания, состояния и тревоги", style=dashed]
   }
   users -> ui
   equipment -> collector [label=" Показания", style=dashed]

@@ -13,15 +13,15 @@ digraph Ingress {
     color="#8ba6be"
 
     ui [label="Интерфейс диспетчеризации"]
-    vip [label="Виртуальный адрес HTTPS\nVRRP, переключение по проверке Nginx", fillcolor="#fff4d6", color="#aa7b20"]
-    primary [label="Nginx, узел 1\nЗавершение TLS"]
-    standby [label="Nginx, узел 2\nЗавершение TLS"]
-    app [label="Приложение площадки\nПул N одинаковых экземпляров\nleast_conn, пассивное исключение отказов", fillcolor="#163a56", color="#163a56", fontcolor="white"]
+    vip [label="Виртуальный адрес HTTPS\nПереключение при отказе входа", fillcolor="#fff4d6", color="#aa7b20"]
+    primary [label="HTTP-балансировщик\nОсновной узел, завершение TLS"]
+    standby [label="HTTP-балансировщик\nРезервный узел, завершение TLS"]
+    app [label="Приложение площадки\nПул N одинаковых экземпляров\nРаспределение по активным соединениям", fillcolor="#163a56", color="#163a56", fontcolor="white"]
     collector [label="Сборщик показаний"]
-    buffer [label="Буфер телеметрии\nRabbitMQ"]
+    buffer [label="Буфер телеметрии"]
     processing [label="Обработка телеметрии"]
-    writer [label="Запись состояний и тревог"]
-    store [shape=cylinder, label="Общее хранилище\nPostgreSQL с резервом", fillcolor="#eaf5ef"]
+    writer [label="Запись телеметрии"]
+    store [shape=cylinder, label="Общее хранилище\nОсновной и резервный узлы", fillcolor="#eaf5ef"]
 
     {rank=same; ui; collector}
     {rank=same; vip; buffer}
@@ -33,10 +33,10 @@ digraph Ingress {
     primary -> app [label=" HTTP в сети площадки"]
     standby -> app [style=dashed]
     collector -> buffer [label=" AMQP"]
-    buffer -> app [label=" Показания"]
+    buffer -> writer [label=" AMQP: исходные показания"]
     buffer -> processing [label=" AMQP"]
     processing -> writer [label=" HTTP/JSON"]
-    writer -> store [label=" SQL"]
+    writer -> store [label=" SQL: телеметрия"]
     app -> store [label=" SQL", dir=both]
   }
   operators -> ui

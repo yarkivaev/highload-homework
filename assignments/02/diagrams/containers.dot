@@ -4,7 +4,7 @@ digraph Containers {
         fontname="Arial", fontsize=14, margin="0.16,0.09"]
   edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.65]
 
-  users [label="Дежурная смена\nи инженер АСУ ТП", fillcolor="#f0f3f6"]
+  users [label="Диспетчер, инженер АСУ ТП\nи начальник смены", fillcolor="#f0f3f6"]
   equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
   incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
 
@@ -15,29 +15,31 @@ digraph Containers {
     color="#8ba6be"
     margin=17
 
-    ui [label="Интерфейс\nдиспетчеризации"]
-    collector [label="Сборщик\nпоказаний"]
-    buffer [label="Буфер\nтелеметрии"]
-    app [label="Приложение площадки\nПросмотр и подтверждение\nознакомления, приём измерений\nи доставка событий",
+    ui [label="Интерфейс диспетчеризации\nВеб-приложение"]
+    gateway [label="HTTP-балансировщик\nОбратный прокси"]
+    collector [label="Сборщик показаний\nscada-collector"]
+    buffer [label="Буфер телеметрии\nRabbitMQ"]
+    app [label="Приложение площадки\nsiteServer",
          fillcolor="#163a56", color="#163a56", fontcolor="white"]
-    processing [label="Обработка\nтелеметрии"]
-    writer [label="Запись состояний\nи тревог"]
-    store [label="Общее хранилище", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+    processing [label="Обработка телеметрии\nStream Worker"]
+    writer [label="Запись состояний и тревог\nsupervisor-sink"]
+    store [label="Общее хранилище\nPostgreSQL", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; app; processing}
-    ui -> app [dir=both, label=" Запрос и результат"]
-    collector -> buffer [label=" Показания"]
-    buffer -> app [label=" Исходные\n показания"]
-    buffer -> processing [label=" Показания"]
-    processing -> writer [label=" Состояния и тревоги"]
-    app -> store [dir=both, label=" Измерения, подтверждения\n и события"]
-    writer -> store [label=" Состояния и тревоги"]
+    ui -> gateway [label=" HTTPS: запросы и обновления SSE"]
+    gateway -> app [label=" HTTP: REST/JSON и SSE"]
+    collector -> buffer [label=" AMQP: показания"]
+    buffer -> app [label=" AMQP: очередь\n исходных показаний"]
+    buffer -> processing [label=" AMQP: очередь\n обработки показаний"]
+    processing -> writer [label=" HTTP/JSON:\n состояния и тревоги"]
+    app -> store [dir=both, label=" SQL: чтение и запись\n данных площадки"]
+    writer -> store [label=" SQL: состояния и тревоги"]
   }
 
   {rank=same; users; equipment}
   users -> ui [dir=both, label=" Просмотр и подтверждение\n ознакомления"]
-  collector -> equipment [dir=both, constraint=false, label=" Запрос и показания"]
+  collector -> equipment [dir=both, constraint=false, label=" Modbus TCP: запрос и показания"]
   equipment -> collector [style=invis]
-  app -> incidents [dir=both, style=dashed, label=" Событие и результат\n регистрации"]
+  app -> incidents [dir=both, style=dashed, label=" HTTPS/JSON: отправка,\n сверка и результат"]
 }

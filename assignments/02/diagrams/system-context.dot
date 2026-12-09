@@ -14,9 +14,9 @@ digraph SystemContext {
 
   {rank=same; dispatcher; engineer; supervisor}
   {rank=same; equipment; incidents}
-  dispatcher -> scada [label=" Просмотр и подтверждение\n ознакомления"]
-  engineer -> scada [label=" История\n измерений"]
-  supervisor -> scada [label=" Тревоги и история\n подтверждений"]
+  dispatcher -> scada [dir=both, label=" Запрос состояния и тревог,\n подтверждение ознакомления"]
+  engineer -> scada [dir=both, label=" Запрос и история\n измерений"]
+  supervisor -> scada [dir=both, label=" Запрос тревог и история\n подтверждений"]
   scada -> equipment [dir=both, label=" Запрос и показания"]
   scada -> incidents [dir=both, style=dashed, label=" Событие и результат\n регистрации"]
 }

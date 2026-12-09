@@ -1,0 +1,45 @@
+digraph Ingress {
+  graph [bgcolor="white", pad=0.18, nodesep=0.34, ranksep=0.4, fontname="Arial"]
+  node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#8ba6be", fontname="Arial", fontsize=13]
+  edge [fontname="Arial", fontsize=11, color="#526b82", fontcolor="#20384e", arrowsize=0.65]
+
+  operators [label="Пользователи SCADA", fillcolor="#f0f3f6"]
+  equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
+  incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
+  subgraph cluster_scada {
+    label="SCADA"
+    labeljust=l
+    style=rounded
+    color="#8ba6be"
+
+    ui [label="Интерфейс диспетчеризации"]
+    vip [label="Виртуальный адрес HTTPS\nVRRP, переключение по проверке Nginx", fillcolor="#fff4d6", color="#aa7b20"]
+    primary [label="Nginx, узел 1\nЗавершение TLS"]
+    standby [label="Nginx, узел 2\nЗавершение TLS"]
+    app [label="Приложение площадки\nПул N одинаковых экземпляров\nleast_conn, пассивное исключение отказов", fillcolor="#163a56", color="#163a56", fontcolor="white"]
+    collector [label="Сборщик показаний"]
+    buffer [label="Буфер телеметрии\nRabbitMQ"]
+    processing [label="Обработка телеметрии"]
+    writer [label="Запись состояний и тревог"]
+    store [shape=cylinder, label="Общее хранилище\nPostgreSQL с резервом", fillcolor="#eaf5ef"]
+
+    {rank=same; ui; collector}
+    {rank=same; vip; buffer}
+    {rank=same; primary; standby; processing}
+    {rank=same; app; writer}
+    ui -> vip [label=" HTTPS: REST и SSE"]
+    vip -> primary [label=" Активный"]
+    vip -> standby [label=" При отказе", style=dashed]
+    primary -> app [label=" HTTP в сети площадки"]
+    standby -> app [style=dashed]
+    collector -> buffer [label=" AMQP"]
+    buffer -> app [label=" Показания"]
+    buffer -> processing [label=" AMQP"]
+    processing -> writer [label=" HTTP/JSON"]
+    writer -> store [label=" SQL"]
+    app -> store [label=" SQL", dir=both]
+  }
+  operators -> ui
+  equipment -> collector [label=" Modbus TCP", dir=both]
+  app -> incidents [label=" HTTPS: отправка и сверка", dir=both, style=dashed]
+}

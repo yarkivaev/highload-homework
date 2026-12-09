@@ -1,0 +1,42 @@
+digraph LoadBoundary {
+  graph [bgcolor="white", pad=0.2, rankdir=TB, nodesep=0.37, ranksep=0.44, fontname="Arial"]
+  node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#8ba6be", fontname="Arial", fontsize=13]
+  edge [fontname="Arial", fontsize=11, color="#526b82", fontcolor="#20384e", arrowsize=0.65]
+
+  users [label="Пользователи SCADA", fillcolor="#f0f3f6"]
+  equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
+  incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
+  subgraph cluster_scada {
+    label="SCADA"
+    labeljust=l
+    style=rounded
+    color="#8ba6be"
+    ui [label="Интерфейс диспетчеризации"]
+    gateway [label="HTTP-балансировщик\nТочка учёта: 2 000 HTTP-запросов/с", fillcolor="#fff4d6", color="#aa7b20"]
+    app [label="Приложение площадки", fillcolor="#163a56", color="#163a56", fontcolor="white"]
+    store [shape=cylinder, label="Общее хранилище\nPostgreSQL", fillcolor="#eaf5ef"]
+    collector [label="Сборщик показаний"]
+    buffer [label="Буфер телеметрии"]
+    processing [label="Обработка телеметрии"]
+    writer [label="Запись состояний и тревог"]
+
+    {rank=same; ui; collector}
+    {rank=same; gateway; buffer}
+    {rank=same; app; processing}
+    ui -> gateway [label=" Два маршрута через HTTPS"]
+    gateway -> app [label=" REST: чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
+    gateway -> app [label=" REST: подтверждение", color="#A54818", fontcolor="#A54818", penwidth=1.6]
+    app -> store [label=" SQL: чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
+    app -> store [label=" SQL: подтверждение и событие", color="#A54818", fontcolor="#A54818", penwidth=1.6]
+    app -> gateway [label=" Обновления SSE", style=dashed, constraint=false]
+    gateway -> ui [style=dashed, constraint=false]
+    collector -> buffer [label=" Показания", style=dashed]
+    buffer -> app [label=" Приём измерений", style=dashed]
+    buffer -> processing [style=dashed]
+    processing -> writer [label=" Состояния и тревоги", style=dashed]
+    writer -> store [style=dashed]
+  }
+  users -> ui
+  equipment -> collector [label=" Показания", style=dashed]
+  app -> incidents [label=" Фоновая доставка и сверка", style=dashed]
+}

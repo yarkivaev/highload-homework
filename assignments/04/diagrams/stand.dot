@@ -1,0 +1,19 @@
+digraph Stand {
+  graph [bgcolor="white", rankdir=LR, pad=0.18, ranksep=0.45, fontname="Arial"]
+  node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#8ba6be", fontname="Arial", fontsize=13]
+  edge [fontname="Arial", fontsize=11, color="#526b82", fontcolor="#20384e", arrowsize=0.65]
+  client [label="Клиент\nСкрипт проверки", fillcolor="#f0f3f6"]
+  subgraph cluster_stand {
+    label="Учебный стенд на одном компьютере"
+    style=rounded
+    color="#8ba6be"
+    ingress [label="Nginx\n127.0.0.1:18080", fillcolor="#163a56", color="#163a56", fontcolor="white"]
+    api1 [label="api1\n127.0.0.1:18081"]
+    api2 [label="api2\n127.0.0.1:18082"]
+    api3 [label="api3\n127.0.0.1:18083"]
+    ingress -> api1 [label=" HTTP"]
+    ingress -> api2 [label=" HTTP"]
+    ingress -> api3 [label=" HTTP"]
+  }
+  client -> ingress [label=" HTTP, 18080"]
+}

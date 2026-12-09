@@ -8,10 +8,13 @@ PDFS := $(patsubst assignments/%/README.md,build/practice-%.pdf,$(REPORTS))
 .DELETE_ON_ERROR:
 .SECONDEXPANSION:
 
-.PHONY: pdf
+.PHONY: pdf test-fast
 pdf: $(PDFS)
 
-build/practice-%.pdf: assignments/%/README.md Makefile $$(wildcard assignments/$$*/diagrams/*) | build
+test-fast:
+	$(MAKE) -C assignments/04 test-fast
+
+build/practice-%.pdf: assignments/%/README.md Makefile $$(wildcard assignments/$$*/diagrams/* assignments/$$*/evidence/*) | build
 	$(PANDOC) --from=markdown-implicit_figures --pdf-engine="$(PDF_ENGINE)" \
 		--resource-path="$(dir $<)" --metadata=lang:ru \
 		--variable=papersize:a4 --variable=geometry:margin=20mm \

@@ -1,0 +1,57 @@
+python3 -u tools/check_distribution.py
+[01] Startup, configuration and endpoint checks
+nginx version: nginx/1.29.1
+api1: PID=48482, 127.0.0.1:18081, /health=(200, 'api1'), /api/whoami=(200, 'api1')
+api2: PID=48483, 127.0.0.1:18082, /health=(200, 'api2'), /api/whoami=(200, 'api2')
+api3: PID=48484, 127.0.0.1:18083, /health=(200, 'api3'), /api/whoami=(200, 'api3')
+nginx: PID=48486, 127.0.0.1:18080
+nginx -t: nginx: the configuration file <temporary stand>/rr/nginx.conf syntax is ok
+nginx: configuration file <temporary stand>/rr/nginx.conf test is successful
+through Nginx /health: (200, 'api1')
+through Nginx /api/whoami: (200, 'api2')
+
+[02] Round Robin (18 sequential requests)
+Round Robin: api1/api2/api3 = 6 / 6 / 6; errors = 0
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=0.001
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18083 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18083 upstream_status=200 request_time=0.000
+
+[03] Weighted Round Robin (40 sequential requests, weights 1:2:1)
+Weighted Round Robin: api1/api2/api3 = 10 / 20 / 10; errors = 0
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=0.001
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18083 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082 upstream_status=200 request_time=0.000
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082 upstream_status=200 request_time=0.001
+2026-12-09T18:53:26+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=0.000
+
+[04] One slow request and 24 short requests, three runs per algorithm
+rr run 1 (24 short): api1/api2/api3 = 8 / 8 / 8; errors = 0
+  slow: api1; all short requests completed during slow: True
+  2026-12-09T18:53:29+08:00 "GET /api/slow?delay=3 HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=3.006
+rr run 2 (24 short): api1/api2/api3 = 8 / 8 / 8; errors = 0
+  slow: api1; all short requests completed during slow: True
+  2026-12-09T18:53:32+08:00 "GET /api/slow?delay=3 HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=3.006
+rr run 3 (24 short): api1/api2/api3 = 8 / 8 / 8; errors = 0
+  slow: api1; all short requests completed during slow: True
+  2026-12-09T18:53:35+08:00 "GET /api/slow?delay=3 HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=3.006
+least_conn run 1 (24 short): api1/api2/api3 = 1 / 12 / 11; errors = 0
+  slow: api1; all short requests completed during slow: True
+  2026-12-09T18:53:38+08:00 "GET /api/slow?delay=3 HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=3.006
+least_conn run 2 (24 short): api1/api2/api3 = 2 / 11 / 11; errors = 0
+  slow: api1; all short requests completed during slow: True
+  2026-12-09T18:53:41+08:00 "GET /api/slow?delay=3 HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=3.006
+least_conn run 3 (24 short): api1/api2/api3 = 0 / 13 / 11; errors = 0
+  slow: api1; all short requests completed during slow: True
+  2026-12-09T18:53:44+08:00 "GET /api/slow?delay=3 HTTP/1.1" status=200 upstream=127.0.0.1:18081 upstream_status=200 request_time=3.006
+
+[05] Failover and recovery (24 sequential requests per phase)
+api2 stopped
+api2 unavailable: api1/api2/api3 = 12 / 0 / 12; errors = 0
+2026-12-09T18:53:44+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082, 127.0.0.1:18083 upstream_status=502, 200 request_time=0.001
+api2 restarted: PID=48617; waiting 4 s for passive exclusion to expire
+api2 recovered: api1/api2/api3 = 8 / 7 / 9; errors = 0
+2026-12-09T18:53:49+08:00 "GET /api/whoami HTTP/1.1" status=200 upstream=127.0.0.1:18082 upstream_status=200 request_time=0.000

@@ -3,7 +3,7 @@ digraph LoadBoundary {
   node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#8ba6be", fontname="Arial", fontsize=13]
   edge [fontname="Arial", fontsize=11, color="#526b82", fontcolor="#20384e", arrowsize=0.65]
 
-  users [label="Пользователи SCADA", fillcolor="#f0f3f6"]
+  users [label="Диспетчер, инженер АСУ ТП\nи начальник смены", fillcolor="#f0f3f6"]
   equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
   incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
   subgraph cluster_scada {
@@ -16,14 +16,14 @@ digraph LoadBoundary {
     app [label="Приложение площадки", fillcolor="#163a56", color="#163a56", fontcolor="white"]
     store [shape=cylinder, label="Общее хранилище\nPostgreSQL", fillcolor="#eaf5ef"]
     collector [label="Сборщик показаний"]
-    buffer [label="Буфер телеметрии"]
+    buffer [label="Буфер телеметрии\nRabbitMQ"]
     processing [label="Обработка телеметрии"]
     writer [label="Запись состояний и тревог"]
 
     {rank=same; ui; collector}
     {rank=same; gateway; buffer}
     {rank=same; app; processing}
-    ui -> gateway [label=" Два маршрута через HTTPS"]
+    ui -> gateway [label=" HTTPS: четыре класса запросов"]
     gateway -> app [label=" REST: чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
     gateway -> app [label=" REST: подтверждение", color="#A54818", fontcolor="#A54818", penwidth=1.6]
     app -> store [label=" SQL: чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]

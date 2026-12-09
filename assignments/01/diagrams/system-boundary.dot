@@ -7,24 +7,21 @@ digraph SystemBoundary {
   dispatcher [label="Диспетчер"]
   engineer [label="Инженер АСУ ТП"]
   supervisor [label="Начальник смены"]
-  scada [label="SCADA\nДиспетчеризация одной площадки\n\nизмерения, состояние, тревоги,\nподтверждение ознакомления,\nисходящие события",
+  scada [label="SCADA\nДиспетчеризация одной площадки\n\nТекущие и исторические данные\nв общем хранилище PostgreSQL",
          fillcolor="#163a56", fontcolor="white", color="#163a56"]
   equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
   incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
-  outside [label="За границей проекта:\nцентрализованный архив,\nизменение управляющих параметров",
-           shape=note, fillcolor="#fff8e8", color="#c4a35a", fontcolor="#5c4a1f"]
 
   {rank=same; dispatcher; engineer; supervisor}
   {rank=same; equipment; incidents}
   dispatcher -> scada [label=" Запрос состояния и тревог,\n подтверждение ознакомления"]
-  scada -> dispatcher [label=" Состояние, тревоги,\n автор и время"]
+  scada -> dispatcher [label=" Состояние, тревоги,\n автор и время, статус доставки"]
   engineer -> scada [label=" Запрос истории\n измерений"]
   scada -> engineer [label=" Значения, время,\n единицы"]
   supervisor -> scada [label=" Запрос тревог\n и подтверждений"]
   scada -> supervisor [label=" Тревоги и история\n подтверждений"]
-  scada -> equipment [label=" Запрос показаний"]
+  scada -> equipment [label=" Чтение показаний"]
   equipment -> scada [label=" Показания:\n станок, датчик,\n время, значение"]
   scada -> incidents [style=dashed, label=" Событие\n подтверждения"]
   incidents -> scada [style=dashed, label=" Результат регистрации,\n номер инцидента"]
-  outside -> scada [style=invis]
 }

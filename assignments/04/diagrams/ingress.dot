@@ -3,7 +3,7 @@ digraph Ingress {
   node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#8ba6be", fontname="Arial", fontsize=13]
   edge [fontname="Arial", fontsize=11, color="#526b82", fontcolor="#20384e", arrowsize=0.65]
 
-  operators [label="Пользователи SCADA", fillcolor="#f0f3f6"]
+  operators [label="Диспетчер, инженер АСУ ТП\nи начальник смены", fillcolor="#f0f3f6"]
   equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
   incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
   subgraph cluster_scada {

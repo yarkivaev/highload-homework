@@ -16,7 +16,7 @@ digraph Containers {
     margin=17
 
     ui [label="Интерфейс диспетчеризации\nВеб-приложение"]
-    gateway [label="HTTP-балансировщик\nОбратный прокси"]
+    gateway [label="Балансировщик запросов"]
     collector [label="Сборщик показаний\nОпрос оборудования"]
     buffer [label="Буфер телеметрии\nОчереди показаний"]
     app [label="Приложение площадки\nAPI и фоновые операции",
@@ -27,19 +27,19 @@ digraph Containers {
 
     {rank=same; ui; collector}
     {rank=same; app; processing}
-    ui -> gateway [label=" HTTPS: запросы и обновления SSE"]
-    gateway -> app [label=" HTTP: REST/JSON и SSE"]
-    collector -> buffer [label=" AMQP: показания"]
-    buffer -> writer [label=" AMQP: очередь истории\n исходные показания", color="#235a85", fontcolor="#235a85"]
-    buffer -> processing [label=" AMQP: очередь обработки\n исходные показания"]
-    processing -> writer [label=" HTTP/JSON:\n состояния и тревоги"]
-    app -> store [label=" SQL: чтение данных\n Запись подтверждений\n и событий"]
-    writer -> store [label=" SQL: запись показаний,\n состояний и тревог"]
+    ui -> gateway [label=" Запросы и обновления"]
+    gateway -> app [label=" Передача запроса и обновлений"]
+    collector -> buffer [label=" Публикует показания"]
+    buffer -> writer [label=" Очередь истории\n исходные показания", color="#235a85", fontcolor="#235a85"]
+    buffer -> processing [label=" Очередь обработки\n исходные показания"]
+    processing -> writer [label=" Передаёт состояния\n и тревоги"]
+    app -> store [label=" Чтение данных\n Запись подтверждений\n и событий"]
+    writer -> store [label=" Запись показаний,\n состояний и тревог"]
   }
 
   {rank=same; users; equipment}
   users -> ui [dir=both, label=" Просмотр и подтверждение\n ознакомления"]
-  collector -> equipment [dir=both, constraint=false, label=" Modbus TCP: запрос и показания"]
+  collector -> equipment [dir=both, constraint=false, label=" Опрос и показания"]
   equipment -> collector [style=invis]
-  app -> incidents [dir=both, style=dashed, label=" HTTPS/JSON: отправка,\n сверка и результат"]
+  app -> incidents [dir=both, style=dashed, label=" Отправка события,\n сверка и результат"]
 }

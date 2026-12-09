@@ -13,9 +13,9 @@ digraph Ingress {
     color="#8ba6be"
 
     ui [label="Интерфейс диспетчеризации"]
-    vip [label="Виртуальный адрес HTTPS\nПереключение при отказе входа", fillcolor="#fff4d6", color="#aa7b20"]
-    primary [label="HTTP-балансировщик\nОсновной узел, завершение TLS"]
-    standby [label="HTTP-балансировщик\nРезервный узел, завершение TLS"]
+    vip [label="Общий адрес входа\nПереключение при отказе", fillcolor="#fff4d6", color="#aa7b20"]
+    primary [label="Балансировщик запросов\nОсновной узел\nЗавершение защищённого соединения"]
+    standby [label="Балансировщик запросов\nРезервный узел\nЗавершение защищённого соединения"]
     app [label="Приложение площадки\nПул N одинаковых экземпляров\nРаспределение по активным соединениям", fillcolor="#163a56", color="#163a56", fontcolor="white"]
     collector [label="Сборщик показаний"]
     buffer [label="Буфер телеметрии"]
@@ -27,19 +27,19 @@ digraph Ingress {
     {rank=same; vip; buffer}
     {rank=same; primary; standby; processing}
     {rank=same; app; writer}
-    ui -> vip [label=" HTTPS: REST и SSE"]
+    ui -> vip [label=" Запросы и обновления"]
     vip -> primary [label=" Активный"]
     vip -> standby [label=" При отказе", style=dashed]
-    primary -> app [label=" HTTP в сети площадки"]
+    primary -> app [label=" Запрос к доступной реплике"]
     standby -> app [style=dashed]
-    collector -> buffer [label=" AMQP"]
-    buffer -> writer [label=" AMQP: исходные показания"]
-    buffer -> processing [label=" AMQP"]
-    processing -> writer [label=" HTTP/JSON"]
-    writer -> store [label=" SQL: телеметрия"]
-    app -> store [label=" SQL", dir=both]
+    collector -> buffer [label=" Публикует показания"]
+    buffer -> writer [label=" Очередь истории"]
+    buffer -> processing [label=" Очередь обработки"]
+    processing -> writer [label=" Состояния и тревоги"]
+    writer -> store [label=" Запись телеметрии"]
+    app -> store [label=" Данные и подтверждения", dir=both]
   }
   operators -> ui
-  equipment -> collector [label=" Modbus TCP", dir=both]
-  app -> incidents [label=" HTTPS: отправка и сверка", dir=both, style=dashed]
+  equipment -> collector [label=" Опрос и показания", dir=both]
+  app -> incidents [label=" Отправка события и сверка", dir=both, style=dashed]
 }

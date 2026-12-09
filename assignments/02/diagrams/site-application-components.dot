@@ -4,7 +4,7 @@ digraph Components {
         fontname="Arial", fontsize=14, margin="0.14,0.09"]
   edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.65]
 
-  gateway [label="HTTP-балансировщик", fillcolor="#f0f3f6"]
+  gateway [label="Балансировщик запросов", fillcolor="#f0f3f6"]
   store [label="Общее хранилище", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
   incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
 
@@ -27,9 +27,9 @@ digraph Components {
   }
 
   {rank=same; store; incidents}
-  gateway -> entry [label=" HTTP: REST/JSON и SSE"]
-  reads -> store [label=" SQL: читает измерения,\n состояния и тревоги"]
-  ack -> store [label=" SQL: подтверждение\n и исходящее событие"]
+  gateway -> entry [label=" Запросы и обновления"]
+  reads -> store [label=" Читает измерения,\n состояния и тревоги"]
+  ack -> store [label=" Записывает подтверждение\n и исходящее событие"]
   delivery -> store [dir=both, label=" Читает событие,\n обновляет статус"]
-  delivery -> incidents [dir=both, style=dashed, label=" HTTPS/JSON:\n отправка и сверка"]
+  delivery -> incidents [dir=both, style=dashed, label=" Отправка события\n и сверка"]
 }

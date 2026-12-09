@@ -7,7 +7,7 @@ digraph SystemBoundary {
   dispatcher [label="Диспетчер"]
   engineer [label="Инженер АСУ ТП"]
   supervisor [label="Начальник смены"]
-  scada [label="SCADA\nДиспетчеризация одной площадки\n\nТекущие и исторические данные\nв общем хранилище PostgreSQL",
+  scada [label="SCADA\nДиспетчеризация одной площадки\n\nТекущие и исторические данные\nв общем хранилище",
          fillcolor="#163a56", fontcolor="white", color="#163a56"]
   equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
   incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]

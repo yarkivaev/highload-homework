@@ -12,7 +12,7 @@ digraph LoadBoundary {
     style=rounded
     color="#8ba6be"
     ui [label="Интерфейс диспетчеризации"]
-    gateway [label="HTTP-балансировщик\nТочка учёта: 2 000 HTTP-запросов/с", fillcolor="#fff4d6", color="#aa7b20"]
+    gateway [label="Балансировщик запросов\nТочка учёта: 2 000 запросов/с", fillcolor="#fff4d6", color="#aa7b20"]
     app [label="Приложение площадки", fillcolor="#163a56", color="#163a56", fontcolor="white"]
     store [shape=cylinder, label="Общее хранилище", fillcolor="#eaf5ef"]
     collector [label="Сборщик показаний"]
@@ -23,12 +23,12 @@ digraph LoadBoundary {
     {rank=same; ui; collector}
     {rank=same; gateway; buffer}
     {rank=same; app; processing}
-    ui -> gateway [label=" HTTPS: четыре класса запросов"]
-    gateway -> app [label=" REST: чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
-    gateway -> app [label=" REST: подтверждение", color="#A54818", fontcolor="#A54818", penwidth=1.6]
-    app -> store [label=" SQL: чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
-    app -> store [label=" SQL: подтверждение и событие", color="#A54818", fontcolor="#A54818", penwidth=1.6]
-    app -> gateway [label=" Обновления SSE", style=dashed, constraint=false]
+    ui -> gateway [label=" Четыре класса запросов"]
+    gateway -> app [label=" Чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
+    gateway -> app [label=" Подтверждение ознакомления", color="#A54818", fontcolor="#A54818", penwidth=1.6]
+    app -> store [label=" Читает состояние", color="#235A85", fontcolor="#235A85", penwidth=1.6]
+    app -> store [label=" Пишет подтверждение и событие", color="#A54818", fontcolor="#A54818", penwidth=1.6]
+    app -> gateway [label=" Обновления для клиента", style=dashed, constraint=false]
     gateway -> ui [style=dashed, constraint=false]
     collector -> buffer [label=" Показания", style=dashed]
     buffer -> writer [label=" Исходные показания", style=dashed]

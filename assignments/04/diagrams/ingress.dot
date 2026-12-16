@@ -21,7 +21,8 @@ digraph Ingress {
     buffer [label="Буфер телеметрии"]
     processing [label="Обработка телеметрии"]
     writer [label="Запись телеметрии"]
-    store [shape=cylinder, label="Общее хранилище PostgreSQL\n3 пары узлов по 400 станков", fillcolor="#eaf5ef"]
+    store [shape=cylinder, label="PostgreSQL\n2 пары узлов", fillcolor="#eaf5ef", color="#78a28e"]
+    tsdb [shape=cylinder, label="TSDB с репликой\nПоказания за 30 суток", fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; vip; buffer}
@@ -36,8 +37,10 @@ digraph Ingress {
     buffer -> writer [label=" Очередь истории"]
     buffer -> processing [label=" Очередь обработки"]
     processing -> writer [label=" Состояния и тревоги"]
-    writer -> store [label=" Запись телеметрии"]
-    app -> store [label=" Данные и подтверждения", dir=both]
+    writer -> tsdb [label=" 9 600 точек/с"]
+    writer -> store [label=" Состояния и тревоги"]
+    app -> tsdb [label=" Показания и графики"]
+    app -> store [label=" SQL · состояния, тревоги,\n квитирования и события"]
   }
   operators -> ui [label=" Просмотр и подтверждение"];
   equipment -> collector [label=" Опрос и показания", dir=both]

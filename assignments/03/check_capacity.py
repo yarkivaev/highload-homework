@@ -34,11 +34,11 @@ RESPONSE_KB = tuple(ceil(size / 1000) for size in SIZES)
 # Results: CPU, concurrency, Mbps, IOPS, MB/s, N_A, N_B, disk, costs A and B.
 PROFILES = (
     ("Обычный", (65, 20, 10, 5), 120,
-     (12, 240, 136.40, 900, 10.40, 6, 4, "S1", 1.74, 1.98)),
+     (12, 240, 136.40, 740, 9.12, 6, 4, "S1", 1.74, 1.98)),
     ("Массовые тревоги", (40, 20, 10, 30), 200,
-     (25, 400, 132.00, 3000, 43.20, 11, 6, "S2", 3.29, 3.17)),
+     (25, 400, 132.00, 2840, 41.92, 11, 6, "S2", 3.29, 3.17)),
     ("Уточнённый", (55, 20, 10, 15), 160,
-     (17.2, 320, 134.64, 1740, 23.52, 8, 5, "S2", 2.57, 2.75)),
+     (17.2, 320, 134.64, 1580, 22.24, 8, 5, "S2", 2.57, 2.75)),
 )
 
 
@@ -53,7 +53,7 @@ def capacity(shares, mean_ms):
     cpu = per_second((4, 7, 5, 30)) / 1000
     concurrency = sum(rates) * mean_ms / 1000
     mbps = per_second(RESPONSE_KB) * 1.10 * 8 / 1000
-    reads = per_second((1, 2, 1, 2)) * 0.2
+    reads = per_second((1, 0, 1, 2)) * 0.2
     writes = per_second((0, 0, 0, 2)) * 2
     iops = reads + writes
     throughput = (8 * reads + 16 * writes) / 1000
@@ -84,12 +84,12 @@ PACKET_BYTES = 8 * 32
 SHIFT_SECONDS = 12 * 3600
 
 
-def site_load(rates, catchup=0):
+def site_load(rates):
     """Assume one close, acknowledgment and successful delivery per new episode."""
-    cards, charts, journals, q = rates
-    sql_reads = cards + 2 * charts + journals + 3 * q
-    # History, state changes, alarm open/close, ack + event, delivery result.
-    sql_writes = MACHINES + catchup + MACHINES / 60 + 5 * q
+    cards, _, journals, q = rates
+    sql_reads = cards + journals + 3 * q
+    # PostgreSQL: state changes, alarm open/close, ack + event, delivery result.
+    sql_writes = MACHINES / 60 + 5 * q
     reads, writes = sql_reads * 0.2, sql_writes * 2
     ops = reads + writes
     mb_s = (8 * reads + 16 * writes) / 1000
@@ -97,8 +97,15 @@ def site_load(rates, catchup=0):
     return sql_reads, sql_writes, ops, mb_s, nodes
 
 
+def archive_load(rates, catchup=0):
+    """TSDB read requests, returned values and incoming points per second."""
+    cards, charts, _, _ = rates
+    points_per_chart = 2 * 900 // 5
+    return cards + charts, cards * 8 + charts * points_per_chart, (MACHINES + catchup) * 8
+
+
 def site_report():
-    print("Показаний/с:", CHANNELS, "Строк истории за смену:", MACHINES * SHIFT_SECONDS)
+    print("Показаний/с:", CHANNELS, "Пакетов за смену:", MACHINES * SHIFT_SECONDS)
     daily = MACHINES * PACKET_BYTES * 86400 / 1e9
     print("Архив, ГБ за сутки / 30 суток / с репликой:", daily, daily * 30, daily * 60)
     backlog = MACHINES * 60
@@ -109,12 +116,12 @@ def site_report():
     print("За 15 минут, пакетов / значений:", MACHINES * 900, CHANNELS * 900)
     shift = (MACHINES / 10, SCREENS / 5, SCREENS / 10, MACHINES * 3 / SHIFT_SECONDS)
     print("HTTP за смену по операциям:", [round(rate * SHIFT_SECONDS) for rate in shift])
-    print("Профиль | SQL чт./с | SQL зап./с | IOPS | МБ/с | основные узлы S2")
+    print("PostgreSQL | SQL чт./с | SQL зап./с | IOPS | МБ/с | основные узлы S2")
 
-    def report(name, rates, catchup=0):
-        result = site_load(rates, catchup)
+    def report(name, rates):
+        result = site_load(rates)
         print(name, *(round(x, 2) for x in result), sep=" | ")
-        return result
+        print("TSDB: запросов чтения, значений на выходе и точек записи в секунду:", *archive_load(rates))
 
     report("Смена", shift)
     peaks = [[2000 * share / 100 for share in shares] for _, shares, _, _ in PROFILES]
@@ -126,11 +133,12 @@ def site_report():
         if remainder or period < 2:
             raise ValueError("Для заданного потока нужны равные группы и пауза между превышениями")
         print("Период, с:", int(period), "Эпизодов за 15 мин:", int(q * 900))
-    burst = max(peaks, key=lambda rates: rates[-1])
-    _, _, ops, mb_s, nodes = report("Пик и разбор очереди", burst, extra)
-    print("На основной узел при разборе, IOPS / МБ/с:", round(ops / nodes, 2), round(mb_s / nodes, 2))
-    print("Запас, IOPS / МБ/с:", nodes * 3500 - ops, nodes * 56 - mb_s)
-    print("Архив на узел, ГБ:", round(daily * 30 / nodes, 2))
+    burst = max(peaks, key=lambda rates: site_load(rates)[2])
+    _, _, ops, mb_s, nodes = site_load(burst)
+    print("PostgreSQL на основной узел, IOPS / МБ/с:", round(ops / nodes, 2), round(mb_s / nodes, 2))
+    print("Запас PostgreSQL, IOPS / МБ/с:", nodes * 3500 - ops, round(nodes * 56 - mb_s, 2))
+    print("TSDB при разборе очереди, точек/с:", archive_load(burst, extra)[2])
+    print("Архив на копию, ГБ:", round(daily * 30, 2))
     q = burst[-1]
     packets = MACHINES + extra
     cpu = (packets + q * 0.5) / 1000
@@ -140,7 +148,7 @@ def site_report():
     api = max(capacity(shares, ms)[6] for _, shares, ms, _ in PROFILES)
     print("Фоновые задачи, vCPU / ГБ / Мбит/с:", cpu, ram, net)
     print("ВМ Б / ВМ A / диски S2:", api, workers, 2 * nodes)
-    print("Частичная стоимость, у. е./ч:", round(api * 0.42 + workers * 0.24 + 2 * nodes * 0.65, 2))
+    print("Частичная стоимость без TSDB, у. е./ч:", round(api * 0.42 + workers * 0.24 + 2 * nodes * 0.65, 2))
 
 
 if __name__ == "__main__":
@@ -150,7 +158,7 @@ if __name__ == "__main__":
     if SIZES != (1237, 27361, 7261, 109):
         raise SystemExit(f"Изменились размеры ответов в байтах: {SIZES}")
     print("Карточка, график, журнал, квитирование (байт):", SIZES)
-    print("Профиль | vCPU | L | Мбит/с | IOPS | МБ/с | N(A) | N(Б) | диск | цена A | цена Б")
+    print("API | vCPU | L | Мбит/с | IOPS PostgreSQL | МБ/с | N(A) | N(Б) | диск | цена A | цена Б")
     for name, shares, mean_ms, expected in PROFILES:
         actual = capacity(shares, mean_ms)
         print(name, *actual, sep=" | ")

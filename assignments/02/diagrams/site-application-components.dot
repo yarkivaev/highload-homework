@@ -5,7 +5,8 @@ digraph Components {
   edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.65]
 
   gateway [label="Балансировщик запросов", fillcolor="#f0f3f6"]
-  store [label="Общее хранилище\n3 пары узлов", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+  store [shape=cylinder, label="PostgreSQL\n2 пары узлов", fillcolor="#eaf5ef", color="#78a28e"]
+  tsdb [shape=cylinder, label="TSDB с репликой\nПоказания за 30 суток", fillcolor="#eaf5ef", color="#78a28e"]
   incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
 
   subgraph cluster_application {
@@ -28,7 +29,8 @@ digraph Components {
 
   {rank=same; store; incidents}
   gateway -> entry [dir=both, label=" Запросы и обновления"]
-  reads -> store [label=" Читает измерения, состояния,\n тревоги и подтверждения"]
+  reads -> tsdb [label=" Показания и графики"]
+  reads -> store [label=" Состояния, тревоги\n и квитирования"]
   ack -> store [label=" Проверяет тревогу, сохраняет\n подтверждение и событие"]
   delivery -> store [dir=both, label=" Читает событие,\n обновляет статус"]
   delivery -> incidents [dir=both, style=dashed, label=" Отправка события\n и сверка"]

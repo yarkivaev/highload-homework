@@ -23,7 +23,8 @@ digraph Containers {
          fillcolor="#163a56", color="#163a56", fontcolor="white"]
     processing [label="Обработка телеметрии\nИнтервалы и тревоги · Scala"]
     writer [label="Запись телеметрии\nNode.js"]
-    store [label="Общее хранилище\nPostgreSQL · 3 пары узлов", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+    store [shape=cylinder, label="PostgreSQL\n2 пары узлов", fillcolor="#eaf5ef", color="#78a28e"]
+    tsdb [shape=cylinder, label="TSDB с репликой\nПоказания за 30 суток", fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; app; processing}
@@ -33,13 +34,14 @@ digraph Containers {
     buffer -> writer [label=" AMQP · история\n исходные показания", color="#235a85", fontcolor="#235a85"]
     buffer -> processing [label=" AMQP · обработка\n исходные показания"]
     processing -> writer [label=" HTTP / JSON\n Состояния и тревоги"]
-    app -> store [label=" SQL · чтение данных\n Запись подтверждений\n и событий"]
-    writer -> store [label=" SQL · запись показаний,\n состояний и тревог"]
+    app -> tsdb [label=" Показания и графики"]
+    app -> store [label=" SQL · состояния, тревоги,\n квитирования и события"]
+    writer -> tsdb [label=" 9 600 точек/с"]
+    writer -> store [label=" Состояния и тревоги"]
   }
 
   {rank=same; users; equipment}
   users -> ui [dir=both, label=" Просмотр и подтверждение\n ознакомления"]
-  collector -> equipment [dir=both, constraint=false, label=" Modbus TCP\n Опрос и показания"]
-  equipment -> collector [style=invis]
+  equipment -> collector [dir=both, label=" Modbus TCP\n Опрос и показания"]
   app -> incidents [dir=both, style=dashed, label=" HTTPS / JSON\n Отправка события,\n сверка и результат"]
 }

@@ -5,7 +5,7 @@ digraph Components {
   edge [color="#526b82", fontcolor="#20384e", fontname="Arial", fontsize=11, arrowsize=0.65]
 
   gateway [label="Балансировщик запросов", fillcolor="#f0f3f6"]
-  store [label="Общее хранилище", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+  store [label="Общее хранилище\n3 пары узлов", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
   incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
 
   subgraph cluster_application {

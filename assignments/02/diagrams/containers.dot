@@ -23,13 +23,13 @@ digraph Containers {
          fillcolor="#163a56", color="#163a56", fontcolor="white"]
     processing [label="Обработка телеметрии\nИнтервалы и тревоги · Scala"]
     writer [label="Запись телеметрии\nNode.js"]
-    store [label="Общее хранилище\nPostgreSQL", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+    store [label="Общее хранилище\nPostgreSQL · 3 пары узлов", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; app; processing}
     ui -> gateway [label=" HTTPS / JSON и SSE", dir=both]
     gateway -> app [label=" HTTP / JSON и SSE", dir=both]
-    collector -> buffer [label=" AMQP · показания"]
+    collector -> buffer [label=" AMQP · 1 200 пакетов/с"]
     buffer -> writer [label=" AMQP · история\n исходные показания", color="#235a85", fontcolor="#235a85"]
     buffer -> processing [label=" AMQP · обработка\n исходные показания"]
     processing -> writer [label=" HTTP / JSON\n Состояния и тревоги"]

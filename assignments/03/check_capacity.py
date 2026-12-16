@@ -1,5 +1,6 @@
-"""Recalculate the four HTTP classes in the order used by practice 03."""
+"""Calculate HTTP, telemetry and combined SCADA capacity for practice 03."""
 
+import sys
 from datetime import datetime, timedelta
 from json import dumps
 from math import ceil
@@ -74,7 +75,78 @@ def capacity(shares, mean_ms):
     raise ValueError("Neither disk satisfies both limits")
 
 
+
+# Site model. Each machine sends one row of eight readings every second.
+SCREENS = 100
+MACHINES = SCREENS * 12
+CHANNELS = MACHINES * 8
+PACKET_BYTES = 8 * 32
+SHIFT_SECONDS = 12 * 3600
+
+
+def site_load(rates, catchup=0):
+    """Assume one close, acknowledgment and successful delivery per new episode."""
+    cards, charts, journals, q = rates
+    sql_reads = cards + 2 * charts + journals + 3 * q
+    # History, state changes, alarm open/close, ack + event, delivery result.
+    sql_writes = MACHINES + catchup + MACHINES / 60 + 5 * q
+    reads, writes = sql_reads * 0.2, sql_writes * 2
+    ops = reads + writes
+    mb_s = (8 * reads + 16 * writes) / 1000
+    nodes = ceil(max(ops / 3500, mb_s / 56))
+    return sql_reads, sql_writes, ops, mb_s, nodes
+
+
+def site_report():
+    print("Показаний/с:", CHANNELS, "Строк истории за смену:", MACHINES * SHIFT_SECONDS)
+    daily = MACHINES * PACKET_BYTES * 86400 / 1e9
+    print("Архив, ГБ за сутки / 30 суток / с репликой:", daily, daily * 30, daily * 60)
+    backlog = MACHINES * 60
+    extra = backlog / 120
+    print("Буфер одной очереди, МБ:", backlog * PACKET_BYTES / 1e6)
+    ingress = MACHINES * PACKET_BYTES * 8.8 / 1e6
+    print("Вход и две очереди, Мбит/с:", round(ingress, 2), round(2 * ingress, 2))
+    print("За 15 минут, пакетов / значений:", MACHINES * 900, CHANNELS * 900)
+    shift = (MACHINES / 10, SCREENS / 5, SCREENS / 10, MACHINES * 3 / SHIFT_SECONDS)
+    print("HTTP за смену по операциям:", [round(rate * SHIFT_SECONDS) for rate in shift])
+    print("Профиль | SQL чт./с | SQL зап./с | IOPS | МБ/с | основные узлы S2")
+
+    def report(name, rates, catchup=0):
+        result = site_load(rates, catchup)
+        print(name, *(round(x, 2) for x in result), sep=" | ")
+        return result
+
+    report("Смена", shift)
+    peaks = [[2000 * share / 100 for share in shares] for _, shares, _, _ in PROFILES]
+    for (name, _, _, _), rates in zip(PROFILES, peaks):
+        report(name, rates)
+        q = rates[-1]
+        # Rotate disjoint groups. The previous group returns to normal on each tick.
+        period, remainder = divmod(CHANNELS, q)
+        if remainder or period < 2:
+            raise ValueError("Для заданного потока нужны равные группы и пауза между превышениями")
+        print("Период, с:", int(period), "Эпизодов за 15 мин:", int(q * 900))
+    burst = max(peaks, key=lambda rates: rates[-1])
+    _, _, ops, mb_s, nodes = report("Пик и разбор очереди", burst, extra)
+    print("На основной узел при разборе, IOPS / МБ/с:", round(ops / nodes, 2), round(mb_s / nodes, 2))
+    print("Запас, IOPS / МБ/с:", nodes * 3500 - ops, nodes * 56 - mb_s)
+    print("Архив на узел, ГБ:", round(daily * 30 / nodes, 2))
+    q = burst[-1]
+    packets = MACHINES + extra
+    cpu = (packets + q * 0.5) / 1000
+    ram = 2 + packets * 4 / 1e6 + q * 0.2 / 1000
+    net = (packets * 4 + q * 2) * 0.0088
+    workers = 1 + ceil(max(cpu / 2.6, (ram - 2) / (3 - 2), net / 110))
+    api = max(capacity(shares, ms)[6] for _, shares, ms, _ in PROFILES)
+    print("Фоновые задачи, vCPU / ГБ / Мбит/с:", cpu, ram, net)
+    print("ВМ Б / ВМ A / диски S2:", api, workers, 2 * nodes)
+    print("Частичная стоимость, у. е./ч:", round(api * 0.42 + workers * 0.24 + 2 * nodes * 0.65, 2))
+
+
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--site"]:
+        site_report()
+        sys.exit(0)
     if SIZES != (1237, 27361, 7261, 109):
         raise SystemExit(f"Изменились размеры ответов в байтах: {SIZES}")
     print("Карточка, график, журнал, квитирование (байт):", SIZES)
@@ -84,3 +156,4 @@ if __name__ == "__main__":
         print(name, *actual, sep=" | ")
         if actual != expected:
             raise SystemExit(f"{name}: расхождение с расчётами отчёта {expected}")
+    site_report()

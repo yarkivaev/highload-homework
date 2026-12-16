@@ -21,7 +21,7 @@ digraph Ingress {
     buffer [label="Буфер телеметрии"]
     processing [label="Обработка телеметрии"]
     writer [label="Запись телеметрии"]
-    store [shape=cylinder, label="Общее хранилище PostgreSQL\nОсновной и резервный узлы", fillcolor="#eaf5ef"]
+    store [shape=cylinder, label="Общее хранилище PostgreSQL\n3 пары узлов по 400 станков", fillcolor="#eaf5ef"]
 
     {rank=same; ui; collector}
     {rank=same; vip; buffer}
@@ -32,7 +32,7 @@ digraph Ingress {
     vip -> standby [label=" При отказе", style=dashed]
     primary -> app [label=" least_conn · при сбое связи\n временно исключаем реплику"]
     standby -> app [label=" Тот же пул при отказе входа", style=dashed]
-    collector -> buffer [label=" Публикует показания"]
+    collector -> buffer [label=" 1 200 пакетов/с"]
     buffer -> writer [label=" Очередь истории"]
     buffer -> processing [label=" Очередь обработки"]
     processing -> writer [label=" Состояния и тревоги"]

@@ -27,9 +27,9 @@ digraph Components {
   }
 
   {rank=same; store; incidents}
-  gateway -> entry [label=" Запросы и обновления"]
-  reads -> store [label=" Читает измерения,\n состояния и тревоги"]
-  ack -> store [label=" Записывает подтверждение\n и исходящее событие"]
+  gateway -> entry [dir=both, label=" Запросы и обновления"]
+  reads -> store [label=" Читает измерения, состояния,\n тревоги и подтверждения"]
+  ack -> store [label=" Проверяет тревогу, сохраняет\n подтверждение и событие"]
   delivery -> store [dir=both, label=" Читает событие,\n обновляет статус"]
   delivery -> incidents [dir=both, style=dashed, label=" Отправка события\n и сверка"]
 }

@@ -16,30 +16,30 @@ digraph Containers {
     margin=17
 
     ui [label="Интерфейс диспетчеризации\nВеб-приложение"]
-    gateway [label="Балансировщик запросов"]
-    collector [label="Сборщик показаний\nОпрос оборудования"]
-    buffer [label="Буфер телеметрии\nОчереди показаний"]
-    app [label="Приложение площадки\nAPI и фоновые операции",
+    gateway [label="Балансировщик запросов\nNginx"]
+    collector [label="Сборщик показаний\nОпрос оборудования · Python"]
+    buffer [label="Буфер телеметрии\nОчереди RabbitMQ"]
+    app [label="Приложение площадки\nAPI и фоновые задачи · Python",
          fillcolor="#163a56", color="#163a56", fontcolor="white"]
-    processing [label="Обработка телеметрии\nОпределение состояний и тревог"]
-    writer [label="Запись телеметрии"]
-    store [label="Общее хранилище\nДанные площадки", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
+    processing [label="Обработка телеметрии\nСостояния и тревоги · Python"]
+    writer [label="Запись телеметрии\nPython"]
+    store [label="Общее хранилище\nPostgreSQL", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; app; processing}
-    ui -> gateway [label=" Запросы и обновления"]
-    gateway -> app [label=" Передача запроса и обновлений"]
-    collector -> buffer [label=" Публикует показания"]
-    buffer -> writer [label=" Очередь истории\n исходные показания", color="#235a85", fontcolor="#235a85"]
-    buffer -> processing [label=" Очередь обработки\n исходные показания"]
-    processing -> writer [label=" Передаёт состояния\n и тревоги"]
-    app -> store [label=" Чтение данных\n Запись подтверждений\n и событий"]
-    writer -> store [label=" Запись показаний,\n состояний и тревог"]
+    ui -> gateway [label=" HTTPS / JSON и SSE", dir=both]
+    gateway -> app [label=" HTTP / JSON и SSE", dir=both]
+    collector -> buffer [label=" AMQP · показания"]
+    buffer -> writer [label=" AMQP · история\n исходные показания", color="#235a85", fontcolor="#235a85"]
+    buffer -> processing [label=" AMQP · обработка\n исходные показания"]
+    processing -> writer [label=" HTTP / JSON\n Состояния и тревоги"]
+    app -> store [label=" SQL · чтение данных\n Запись подтверждений\n и событий"]
+    writer -> store [label=" SQL · запись показаний,\n состояний и тревог"]
   }
 
   {rank=same; users; equipment}
   users -> ui [dir=both, label=" Просмотр и подтверждение\n ознакомления"]
-  collector -> equipment [dir=both, constraint=false, label=" Опрос и показания"]
+  collector -> equipment [dir=both, constraint=false, label=" Modbus TCP\n Опрос и показания"]
   equipment -> collector [style=invis]
-  app -> incidents [dir=both, style=dashed, label=" Отправка события,\n сверка и результат"]
+  app -> incidents [dir=both, style=dashed, label=" HTTPS / JSON\n Отправка события,\n сверка и результат"]
 }

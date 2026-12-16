@@ -27,16 +27,16 @@ digraph LoadBoundary {
     gateway -> app [label=" Чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
     gateway -> app [label=" Подтверждение ознакомления", color="#A54818", fontcolor="#A54818", penwidth=1.6]
     app -> store [label=" Читает состояние", color="#235A85", fontcolor="#235A85", penwidth=1.6]
-    app -> store [label=" Пишет подтверждение и событие", color="#A54818", fontcolor="#A54818", penwidth=1.6]
+    app -> store [label=" Проверяет тревогу, сохраняет\n подтверждение и событие", color="#A54818", fontcolor="#A54818", penwidth=1.6]
     app -> gateway [label=" Обновления для клиента", style=dashed, constraint=false]
-    gateway -> ui [style=dashed, constraint=false]
+    gateway -> ui [label=" Обновления", style=dashed, constraint=false]
     collector -> buffer [label=" Показания", style=dashed]
     buffer -> writer [label=" Исходные показания", style=dashed]
-    buffer -> processing [style=dashed]
+    buffer -> processing [label=" Показания", style=dashed]
     processing -> writer [label=" Состояния и тревоги", style=dashed]
     writer -> store [label=" Показания, состояния и тревоги", style=dashed]
   }
-  users -> ui
+  users -> ui [label=" Запросы"]
   equipment -> collector [label=" Показания", style=dashed]
   app -> incidents [label=" Фоновая доставка и сверка", style=dashed]
 }

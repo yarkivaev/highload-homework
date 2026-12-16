@@ -11,7 +11,7 @@ import subprocess
 import sys
 import tempfile
 import time
-from urllib.request import ProxyHandler, build_opener
+from http.client import HTTPConnection, HTTPException
 
 ROOT = Path(__file__).resolve().parents[1]
 HOST = "127.0.0.1"
@@ -23,14 +23,21 @@ SLOW = "/api/slow?delay=3"
 
 
 def request(port, route):
+    # One connection per request, no environment proxy, redirects or retries.
+    connection = HTTPConnection(HOST, port, timeout=6)
     try:
-        # Bypass environment proxies. urllib makes exactly one request for these URLs.
-        with build_opener(ProxyHandler({})).open(
-            f"http://{HOST}:{port}{route}", timeout=6
-        ) as response:
-            return response.status, json.load(response)["instance"]
-    except (OSError, ValueError, KeyError) as error:
-        return getattr(error, "code", 0), str(error)
+        connection.request("GET", route)
+        response = connection.getresponse()
+        body = json.load(response)
+        if response.status != 200:
+            return response.status, str(body)
+        if route == HEALTH and body.get("ready") is not True:
+            return 0, f"Backend not ready: {body}"
+        return response.status, body["instance"]
+    except (OSError, ValueError, KeyError, HTTPException) as error:
+        return 0, str(error)
+    finally:
+        connection.close()
 
 
 def wait_for(condition, description, timeout=5):
@@ -132,7 +139,7 @@ def log_lines(folder):
     return (folder / "access.log").read_text().splitlines()
 
 
-def slow_mix(stand, mode, repetitions=3):
+def slow_mix(stand, mode, repetitions=3, *, control=False):
     for round_number in range(1, repetitions + 1):
         offsets = {name: stand.peer_log(name).stat().st_size for name in PEERS}
         with stand.proxy(mode) as (folder, _, _), ThreadPoolExecutor(max_workers=9) as pool:
@@ -145,15 +152,35 @@ def slow_mix(stand, mode, repetitions=3):
                 "the slow request starting at a backend",
                 timeout=2,
             )
-            futures = [pool.submit(request, FRONT, IDENTITY) for _ in range(24)]
-            short_results = [future.result() for future in futures]
+            if control:
+                # With only one short request in flight, two peers are always idle
+                # at selection time. Parallel bursts have no fixed distribution.
+                short_results = sequential(6)
+            else:
+                futures = [pool.submit(request, FRONT, IDENTITY) for _ in range(24)]
+                short_results = [future.result() for future in futures]
             overlap = not long_request.done()
             long_result = long_request.result()
             if not overlap or long_result[0] != 200:
                 raise RuntimeError(f"Slow/short requests did not overlap successfully: {long_result}")
-            distribution(f"{mode} run {round_number} (24 short)", short_results)
+            busy = long_result[1]
+            if busy not in PEERS:
+                raise RuntimeError(f"Unknown slow backend: {busy}")
+            if control:
+                expected = tuple(0 if name == busy else 3 for name in PEERS)
+                distribution(f"{mode} control (6 sequential)", short_results, expected)
+            else:
+                expected = (8, 8, 8) if mode == "rr" else None
+                distribution(f"{mode} run {round_number} (24 short)", short_results, expected)
             print(f"  slow: {long_result[1]}; all short requests completed during slow: {overlap}")
-            print(f"  {log_lines(folder)[-1]}")
+            wait_for(lambda: len(log_lines(folder)) >= len(short_results) + 1, "complete access log")
+            slow_lines = [line for line in log_lines(folder) if f"GET {SLOW} " in line]
+            if len(slow_lines) != 1 or f"upstream={HOST}:{PEERS[busy]} " not in slow_lines[0]:
+                raise RuntimeError(f"Unexpected slow request log: {slow_lines}")
+            duration = float(slow_lines[0].split("request_time=")[-1])
+            if not 2.9 <= duration < 5:
+                raise RuntimeError(f"Unexpected delay for {SLOW}: {duration} s")
+            print(f"  {slow_lines[0]}")
 
 
 def run(stand):
@@ -170,10 +197,8 @@ def run(stand):
         print(f"nginx: PID={pid}, {HOST}:{FRONT}")
         print("nginx -t:", check.strip().replace(str(stand.path), "<temporary stand>"))
         for route in (HEALTH, IDENTITY):
-            result = request(FRONT, route)
-            if result[0] != 200 or result[1] not in PEERS:
-                raise RuntimeError(f"Unexpected proxied response: {result}")
-            print(f"through Nginx {route}: {result}")
+            results = [request(FRONT, route) for _ in PEERS]
+            distribution(f"through Nginx {route}", results, (1, 1, 1))
 
     print("\n[02] Round Robin (18 sequential requests)")
     with stand.proxy("rr") as (folder, _, _):
@@ -194,7 +219,12 @@ def run(stand):
         stand.stop_peer("api2")
         print("api2 stopped")
         distribution("api2 unavailable", sequential(24), (12, 0, 12))
-        retry_lines = [line for line in log_lines(folder) if "upstream_status=502, 200" in line]
+        wait_for(lambda: len(log_lines(folder)) >= 24, "failover log")
+        retry_lines = [
+            line for line in log_lines(folder)
+            if f"status=200 upstream={HOST}:{PEERS['api2']}, " in line
+            and "upstream_status=502, 200 " in line
+        ]
         if not retry_lines:
             raise RuntimeError("No upstream failover visible in Nginx log")
         print(retry_lines[0])
@@ -204,7 +234,11 @@ def run(stand):
         recovered = distribution("api2 recovered", sequential(24))
         if not all(recovered):
             raise RuntimeError("Not all peers served traffic after recovery")
-        print(next(line for line in log_lines(folder) if 'upstream=127.0.0.1:18082 upstream_status=200' in line))
+        wait_for(lambda: len(log_lines(folder)) >= 48, "recovery log")
+        print(next(line for line in log_lines(folder)[24:] if 'upstream=127.0.0.1:18082 upstream_status=200' in line))
+
+    print("\n[06] Least Connections control with one busy backend")
+    slow_mix(stand, "least_conn", repetitions=1, control=True)
 
 
 def main():

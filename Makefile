@@ -1,3 +1,4 @@
+PYTHON ?= python3
 PANDOC ?= pandoc
 PDF_ENGINE ?= xelatex
 
@@ -12,6 +13,7 @@ PDFS := $(patsubst assignments/%/README.md,build/practice-%.pdf,$(REPORTS))
 pdf: $(PDFS)
 
 test-fast:
+	$(PYTHON) assignments/03/check_capacity.py
 	$(MAKE) -C assignments/04 test-fast
 
 build/practice-%.pdf: assignments/%/README.md Makefile $$(wildcard assignments/$$*/diagrams/* assignments/$$*/evidence/*) | build

@@ -17,12 +17,12 @@ digraph Containers {
 
     ui [label="Интерфейс диспетчеризации\nВеб-приложение"]
     gateway [label="Балансировщик запросов\nNginx"]
-    collector [label="Сборщик показаний\nОпрос оборудования · Python"]
+    collector [label="Сборщик показаний\nОпрос оборудования · Node.js"]
     buffer [label="Буфер телеметрии\nОчереди RabbitMQ"]
-    app [label="Приложение площадки\nAPI и фоновые задачи · Python",
+    app [label="Приложение площадки\nAPI и фоновые задачи · Node.js",
          fillcolor="#163a56", color="#163a56", fontcolor="white"]
-    processing [label="Обработка телеметрии\nСостояния и тревоги · Python"]
-    writer [label="Запись телеметрии\nPython"]
+    processing [label="Обработка телеметрии\nИнтервалы и тревоги · Scala"]
+    writer [label="Запись телеметрии\nNode.js"]
     store [label="Общее хранилище\nPostgreSQL", shape=cylinder, fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}

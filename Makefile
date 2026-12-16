@@ -16,8 +16,11 @@ test-fast:
 	$(PYTHON) assignments/03/check_capacity.py
 	$(MAKE) -C assignments/04 test-fast
 
+build/practice-01.pdf: assignments/01/criteria.lua
+build/practice-01.pdf: PDF_OPTIONS += --lua-filter=assignments/01/criteria.lua
+
 build/practice-%.pdf: assignments/%/README.md Makefile $$(wildcard assignments/$$*/diagrams/* assignments/$$*/evidence/*) | build
-	$(PANDOC) --from=markdown-implicit_figures --pdf-engine="$(PDF_ENGINE)" \
+	$(PANDOC) $(PDF_OPTIONS) --from=markdown-implicit_figures --pdf-engine="$(PDF_ENGINE)" \
 		--resource-path="$(dir $<)" --metadata=lang:ru \
 		--variable=papersize:a4 --variable=geometry:margin=20mm \
 		--variable=fontfamily:libertinus --output="$@" "$<"

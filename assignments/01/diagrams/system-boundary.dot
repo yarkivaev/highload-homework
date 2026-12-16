@@ -22,6 +22,6 @@ digraph SystemBoundary {
   scada -> supervisor [label=" Тревоги и история\n подтверждений"]
   scada -> equipment [label=" Чтение показаний"]
   equipment -> scada [label=" Показания:\n станок, датчик,\n время, значение"]
-  scada -> incidents [style=dashed, label=" Событие\n подтверждения"]
-  incidents -> scada [style=dashed, label=" Результат регистрации,\n номер инцидента"]
+  scada -> incidents [label=" Событие\n подтверждения"]
+  incidents -> scada [label=" Результат регистрации,\n номер инцидента"]
 }

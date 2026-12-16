@@ -22,7 +22,7 @@ digraph Ingress {
     processing [label="Обработка телеметрии"]
     writer [label="Запись телеметрии"]
     store [shape=cylinder, label="PostgreSQL\n2 пары узлов", fillcolor="#eaf5ef", color="#78a28e"]
-    tsdb [shape=cylinder, label="TSDB с репликой\nПоказания за 30 суток", fillcolor="#eaf5ef", color="#78a28e"]
+    tsdb [shape=cylinder, label="TSDB с репликой\nВся история показаний", fillcolor="#eaf5ef", color="#78a28e"]
 
     {rank=same; ui; collector}
     {rank=same; vip; buffer}

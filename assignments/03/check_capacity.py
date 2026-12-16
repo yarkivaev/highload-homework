@@ -107,7 +107,11 @@ def archive_load(rates, catchup=0):
 def site_report():
     print("Показаний/с:", CHANNELS, "Пакетов за смену:", MACHINES * SHIFT_SECONDS)
     daily = MACHINES * PACKET_BYTES * 86400 / 1e9
-    print("Архив, ГБ за сутки / 30 суток / с репликой:", daily, daily * 30, daily * 60)
+    print("Бессрочный архив, ГБ/сутки на одну копию:", daily)
+    print("Лет (по 365 суток) | ТБ до сжатия | ТБ с репликой")
+    for years in (1, 5, 10):
+        tb = daily * 365 * years / 1000
+        print(years, round(tb, 2), round(2 * tb, 2), sep=" | ")
     backlog = MACHINES * 60
     extra = backlog / 120
     print("Буфер одной очереди, МБ:", backlog * PACKET_BYTES / 1e6)
@@ -138,7 +142,6 @@ def site_report():
     print("PostgreSQL на основной узел, IOPS / МБ/с:", round(ops / nodes, 2), round(mb_s / nodes, 2))
     print("Запас PostgreSQL, IOPS / МБ/с:", nodes * 3500 - ops, round(nodes * 56 - mb_s, 2))
     print("TSDB при разборе очереди, точек/с:", archive_load(burst, extra)[2])
-    print("Архив на копию, ГБ:", round(daily * 30, 2))
     q = burst[-1]
     packets = MACHINES + extra
     cpu = (packets + q * 0.5) / 1000

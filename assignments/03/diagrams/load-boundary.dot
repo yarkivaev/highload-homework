@@ -31,7 +31,7 @@ digraph LoadBoundary {
     gateway [label="Балансировщик запросов\nТочка учёта: 2 000 запросов/с", fillcolor="#fff4d6", color="#aa7b20"]
     app [label="Приложение площадки", fillcolor="#163a56", color="#163a56", fontcolor="white"]
     store [shape=cylinder, label="PostgreSQL\n2 пары узлов", fillcolor="#eaf5ef", color="#78a28e"]
-    tsdb [shape=cylinder, label="TSDB с репликой\nПоказания за 30 суток", fillcolor="#eaf5ef", color="#78a28e"]
+    tsdb [shape=cylinder, label="TSDB с репликой\nВся история показаний", fillcolor="#eaf5ef", color="#78a28e"]
     collector [label="Сборщик показаний"]
     buffer [label="Буфер телеметрии"]
     processing [label="Обработка телеметрии"]

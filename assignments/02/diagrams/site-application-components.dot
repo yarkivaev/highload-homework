@@ -6,7 +6,7 @@ digraph Components {
 
   gateway [label="Балансировщик запросов", fillcolor="#f0f3f6"]
   store [shape=cylinder, label="PostgreSQL\n2 пары узлов", fillcolor="#eaf5ef", color="#78a28e"]
-  tsdb [shape=cylinder, label="TSDB с репликой\nПоказания за 30 суток", fillcolor="#eaf5ef", color="#78a28e"]
+  tsdb [shape=cylinder, label="TSDB с репликой\nВся история показаний", fillcolor="#eaf5ef", color="#78a28e"]
   incidents [label="Система учёта\nинцидентов", fillcolor="#f0f3f6"]
 
   subgraph cluster_application {

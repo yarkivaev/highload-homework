@@ -18,5 +18,5 @@ digraph SystemContext {
   engineer -> scada [dir=both, label=" Запрос и история\n измерений"]
   supervisor -> scada [dir=both, label=" Запрос тревог и история\n подтверждений"]
   scada -> equipment [dir=both, label=" Запрос и показания"]
-  scada -> incidents [dir=both, style=dashed, label=" Событие и результат\n регистрации"]
+  scada -> incidents [dir=both, label=" Событие и результат\n регистрации"]
 }

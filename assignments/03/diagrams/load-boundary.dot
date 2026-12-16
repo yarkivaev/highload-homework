@@ -1,12 +1,28 @@
 digraph LoadBoundary {
-  graph [bgcolor="white", pad=0.2, rankdir=TB, nodesep=0.37, ranksep=0.44, fontname="Arial"]
+  graph [bgcolor="white", pad=0.2, rankdir=TB, nodesep=0.37, ranksep=0.35, fontname="Arial"]
   node [shape=box, style="rounded,filled", fillcolor="#eaf2f8", color="#8ba6be", fontname="Arial", fontsize=13]
   edge [fontname="Arial", fontsize=11, color="#526b82", fontcolor="#20384e", arrowsize=0.65]
+
+  labelloc=b
+  label=<
+    <TABLE BORDER="0" CELLBORDER="0" CELLSPACING="0" CELLPADDING="5" BGCOLOR="#f3f6f9">
+      <TR>
+        <TD><FONT POINT-SIZE="12" COLOR="#20384e"><B>Обозначения</B></FONT></TD>
+        <TD><FONT COLOR="#235A85" POINT-SIZE="13"><B>━━▶</B></FONT></TD>
+        <TD><FONT COLOR="#235A85" POINT-SIZE="12">Чтение состояния (FR-01)</FONT></TD>
+        <TD><FONT COLOR="#A54818" POINT-SIZE="13"><B>━━▶</B></FONT></TD>
+        <TD><FONT COLOR="#A54818" POINT-SIZE="12">Квитирование тревоги (FR-03)</FONT></TD>
+        <TD><FONT COLOR="#526b82" POINT-SIZE="13"><B>┄┄▶</B></FONT></TD>
+        <TD><FONT COLOR="#20384e" POINT-SIZE="12">Вне расчёта 2 000 RPS</FONT></TD>
+      </TR>
+    </TABLE>
+  >
 
   users [label="Диспетчер, инженер АСУ ТП\nи начальник смены", fillcolor="#f0f3f6"]
   equipment [label="Датчики и контроллеры", fillcolor="#f0f3f6"]
   incidents [label="Система учёта инцидентов", fillcolor="#f0f3f6"]
   subgraph cluster_scada {
+    labelloc=t
     label="SCADA"
     labeljust=l
     style=rounded
@@ -23,10 +39,10 @@ digraph LoadBoundary {
     {rank=same; ui; collector}
     {rank=same; gateway; buffer}
     {rank=same; app; processing}
-    ui -> gateway [label=" Четыре класса запросов"]
+    ui -> gateway [label=" Карточка, график, журнал,\n квитирование"]
     gateway -> app [label=" Чтение состояния", color="#235A85", fontcolor="#235A85", penwidth=1.6]
-    gateway -> app [label=" Подтверждение ознакомления", color="#A54818", fontcolor="#A54818", penwidth=1.6]
-    app -> store [label=" Читает состояние", color="#235A85", fontcolor="#235A85", penwidth=1.6]
+    gateway -> app [label=" Квитирование тревоги", color="#A54818", fontcolor="#A54818", penwidth=1.6]
+    app -> store [label=" Состояние и 8 показаний", color="#235A85", fontcolor="#235A85", penwidth=1.6]
     app -> store [label=" Проверяет тревогу, сохраняет\n подтверждение и событие", color="#A54818", fontcolor="#A54818", penwidth=1.6]
     app -> gateway [label=" Обновления для клиента", style=dashed, constraint=false]
     gateway -> ui [label=" Обновления", style=dashed, constraint=false]

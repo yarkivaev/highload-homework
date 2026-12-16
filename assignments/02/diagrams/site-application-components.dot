@@ -21,7 +21,7 @@ digraph Components {
     delivery [label="Доставка событий"]
 
     {rank=same; reads; ack; delivery}
-    entry -> reads [dir=both, label=" Запрос, данные\n и обновления"]
+    entry -> reads [dir=both, label=" Карточка, график,\n журнал и обновления"]
     entry -> ack [dir=both, label=" Запрос\n и результат"]
     reads -> ack -> delivery [style=invis, weight=5]
   }

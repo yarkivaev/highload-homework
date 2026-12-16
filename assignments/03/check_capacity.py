@@ -1,16 +1,43 @@
 """Recalculate the four HTTP classes in the order used by practice 03."""
 
+from datetime import datetime, timedelta
+from json import dumps
 from math import ceil
+
+
+def response_sizes():
+    """UTF-8 bytes in compact, uncompressed SCADA fixtures, in FR-01/02/06/03 order."""
+    def timestamp(seconds):
+        return (datetime(2026, 1, 1, 10) + timedelta(seconds=seconds)).isoformat() + 'Z'
+
+    card = dict(machine='M-01', state='running', observedAt=timestamp(900),
+                readings=[dict(tag=f'T-{i:02}', value=74.25, unit='°C', quality='good',
+                               observedAt=timestamp(900), name=f'Температура контура {i}')
+                          for i in range(1, 9)])
+    trend = [dict(tag=f'T-{i:02}', time=timestamp(t), value=74.25, quality='good')
+             for i in (1, 2) for t in range(0, 900, 5)]
+    alarms = [dict(id=f'A-{i:04}', machine='M-01', tag='T-01', startedAt=timestamp(40*i),
+                   endedAt=timestamp(40*i+30), severity='high', threshold=80, value=83.25,
+                   unit='°C', message='Превышение температуры в контуре охлаждения',
+                   acknowledgedBy='dispatcher-01', acknowledgedAt=timestamp(40*i+15),
+                   delivery='pending') for i in range(20)]
+    ack = {key: alarms[0][key] for key in ('id', 'acknowledgedBy', 'acknowledgedAt', 'delivery')}
+    return tuple(len(dumps(body, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+                 for body in (card, trend, alarms, ack))
+
+
+SIZES = response_sizes()
+RESPONSE_KB = tuple(ceil(size / 1000) for size in SIZES)
 
 # Name, shares (%), mean response time (ms), published results.
 # Results: CPU, concurrency, Mbps, IOPS, MB/s, N_A, N_B, disk, costs A and B.
 PROFILES = (
     ("Обычный", (65, 20, 10, 5), 120,
-     (12, 240, 563.20, 900, 10.40, 7, 4, "S1", 1.98, 1.98)),
+     (12, 240, 136.40, 900, 10.40, 6, 4, "S1", 1.74, 1.98)),
     ("Массовые тревоги", (40, 20, 10, 30), 200,
-     (25, 400, 360.80, 3000, 43.20, 11, 6, "S2", 3.29, 3.17)),
+     (25, 400, 132.00, 3000, 43.20, 11, 6, "S2", 3.29, 3.17)),
     ("Уточнённый", (55, 20, 10, 15), 160,
-     (17.2, 320, 482.24, 1740, 23.52, 8, 5, "S2", 2.57, 2.75)),
+     (17.2, 320, 134.64, 1740, 23.52, 8, 5, "S2", 2.57, 2.75)),
 )
 
 
@@ -24,7 +51,7 @@ def capacity(shares, mean_ms):
 
     cpu = per_second((4, 7, 5, 30)) / 1000
     concurrency = sum(rates) * mean_ms / 1000
-    mbps = per_second((48, 2, 3, 2)) * 1.10 * 8 / 1000
+    mbps = per_second(RESPONSE_KB) * 1.10 * 8 / 1000
     reads = per_second((1, 2, 1, 2)) * 0.2
     writes = per_second((0, 0, 0, 2)) * 2
     iops = reads + writes
@@ -48,6 +75,9 @@ def capacity(shares, mean_ms):
 
 
 if __name__ == "__main__":
+    if SIZES != (1237, 27361, 7261, 109):
+        raise SystemExit(f"Изменились размеры ответов в байтах: {SIZES}")
+    print("Карточка, график, журнал, квитирование (байт):", SIZES)
     print("Профиль | vCPU | L | Мбит/с | IOPS | МБ/с | N(A) | N(Б) | диск | цена A | цена Б")
     for name, shares, mean_ms, expected in PROFILES:
         actual = capacity(shares, mean_ms)
